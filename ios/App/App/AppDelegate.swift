@@ -10,7 +10,7 @@ extension Notification.Name {
     static let capacitorDidReceiveNotificationResponse = Notification.Name("CapacitorDidReceiveNotificationResponse")
 }
 
-@UIApplicationMain
+@main
 class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
 
     var window: UIWindow?
