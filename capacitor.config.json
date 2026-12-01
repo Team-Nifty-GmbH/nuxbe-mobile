@@ -16,6 +16,7 @@
     "SplashScreen": {
       "launchShowDuration": 2000,
       "launchAutoHide": false,
+      "launchFadeOutDuration": 200,
       "backgroundColor": "#6366f1",
       "androidSplashResourceName": "splash",
       "androidScaleType": "CENTER_CROP",
@@ -27,7 +28,8 @@
       "presentationOptions": [
         "badge",
         "sound",
-        "alert"
+        "banner",
+        "list"
       ]
     },
     "Camera": {

@@ -51,7 +51,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Configure Composer auth
         run: composer config --global --auth http-basic.packages.nuxbe.io token ${{ secrets.NUXBE_PACKAGES_TOKEN }}
