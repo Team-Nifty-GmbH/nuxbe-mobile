@@ -13,8 +13,6 @@ extension Notification.Name {
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
 
-    var window: UIWindow?
-
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Firebase initialisieren
         FirebaseApp.configure()
@@ -109,20 +107,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
         // Called as part of the transition from the background to the active state; here you can undo many of the changes made on entering the background.
     }
 
-    func applicationDidBecomeActive(_ application: UIApplication) {
-        // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
-
-        // The share extension cannot always open the app - pick up pending
-        // shared files whenever the app comes to the foreground.
-        processShareInbox()
-    }
-
     // MARK: - Share Extension Inbox
 
     /// Moves files the share extension left in the app group container into the
     /// Capacitor cache and stores the same preference keys the Android
     /// ShareIntentHandler uses, then navigates to the share target page.
-    private func processShareInbox() {
+    func processShareInbox() {
         let fileManager = FileManager.default
 
         guard let container = fileManager.containerURL(forSecurityApplicationGroupIdentifier: "group.com.teamnifty.nuxbe") else {
@@ -192,7 +182,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
         // Called when the application is about to terminate. Save data if appropriate. See also applicationDidEnterBackground:.
     }
 
-    func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
+    // MARK: - Opened URLs (delivered by SceneDelegate)
+
+    /// Opened files and the share extension hand-off are handled here, every other URL by Capacitor.
+    func isOwnURL(_ url: URL) -> Bool {
+        url.isFileURL || (url.scheme == "nuxbe" && url.host == "share-target")
+    }
+
+    func handleOwnURL(_ url: URL) -> Bool {
         // Files opened via "Open in Nuxbe" (Files, Mail, ...) arrive as file URLs.
         // They are cached for the Flux share target page, mirroring the Android ShareIntentHandler.
         if url.isFileURL {
@@ -201,14 +198,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
         }
 
         // Hand-off from the share extension: files are waiting in the app group inbox
-        if url.scheme == "nuxbe" && url.host == "share-target" {
+        if isOwnURL(url) {
             processShareInbox()
             return true
         }
 
-        // Called when the app was launched with a url. Feel free to add additional processing here,
-        // but if you want the App API to support tracking app url opens, make sure to keep this call
-        return ApplicationDelegateProxy.shared.application(app, open: url, options: options)
+        return false
     }
 
     // MARK: - Share Target Handling
@@ -277,7 +272,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
     private func navigateToShareTargetIfRunning() {
         guard let serverUrl = UserDefaults.standard.string(forKey: "CapacitorStorage.server_url"),
               !serverUrl.isEmpty,
-              let bridgeViewController = window?.rootViewController as? CAPBridgeViewController,
+              let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first,
+              let bridgeViewController = window.rootViewController as? CAPBridgeViewController,
               let webView = bridgeViewController.webView,
               let currentHost = webView.url?.host,
               let serverHost = URL(string: serverUrl)?.host,
@@ -289,13 +285,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
         DispatchQueue.main.async {
             webView.load(URLRequest(url: target))
         }
-    }
-
-    func application(_ application: UIApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
-        // Called when the app was launched with an activity, including Universal Links.
-        // Feel free to add additional processing here, but if you want the App API to support
-        // tracking app url opens, make sure to keep this call
-        return ApplicationDelegateProxy.shared.application(application, continue: userActivity, restorationHandler: restorationHandler)
     }
 
 }
