@@ -1,1 +1,1 @@
-Fehlerbehebungen und Verbesserungen.
+Die App stürzt im Agentic OS Posteingang nicht mehr ab. Diktieren mit dem Mikrofon funktioniert jetzt auch in der App.

@@ -74,6 +74,8 @@
 	<string>Die App benötigt Zugriff auf die Kamera, um Fotos aufzunehmen und Barcodes zu scannen.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Die App benötigt Zugriff auf Ihren Standort für standortbezogene Funktionen.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Die App benötigt Zugriff auf das Mikrofon, um Texte und Antworten per Sprache einzugeben.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Die App benötigt Zugriff auf die Fotobibliothek, um Fotos hochzuladen.</string>
 	<key>UIApplicationSceneManifest</key>

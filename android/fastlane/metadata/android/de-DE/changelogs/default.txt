@@ -1,1 +1,1 @@
-Fehlerbehebungen und Verbesserungen.
+Diktieren mit dem Mikrofon funktioniert jetzt auch in der App.
