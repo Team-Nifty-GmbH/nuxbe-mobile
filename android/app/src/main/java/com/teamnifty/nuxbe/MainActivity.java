@@ -80,14 +80,15 @@ public class MainActivity extends BridgeActivity {
     // A WebView drops every download unless the app takes it over.
     private void setupDownloads() {
         bridge.getWebView().setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
-            // The PDF full view loads a blob: URL, which the DownloadManager cannot fetch.
+            // blob: URLs cannot be fetched from here: the PDF full view, and files a Livewire
+            // component returns directly, such as list exports.
             if (!URLUtil.isNetworkUrl(url)) return;
 
             try {
-                String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
+                String fileName = DownloadFileName.from(url, contentDisposition, mimeType);
                 DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url))
                         .setTitle(fileName)
-                        .setMimeType(mimeType)
+                        .setMimeType(mimeType == null || mimeType.isEmpty() ? null : mimeType)
                         .addRequestHeader("User-Agent", userAgent)
                         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
 
