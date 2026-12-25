@@ -4,6 +4,11 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>de</string>
+	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Nuxbe</string>
 	<key>CFBundleDocumentTypes</key>
@@ -71,13 +76,13 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 	<key>NSCameraUsageDescription</key>
-	<string>Die App benötigt Zugriff auf die Kamera, um Fotos aufzunehmen und Barcodes zu scannen.</string>
+	<string>The app uses the camera to take photos and scan barcodes.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Die App benötigt Zugriff auf Ihren Standort für standortbezogene Funktionen.</string>
+	<string>The app uses your location for location based features.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Die App benötigt Zugriff auf das Mikrofon, um Texte und Antworten per Sprache einzugeben.</string>
+	<string>The app uses the microphone so you can dictate texts and answers.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Die App benötigt Zugriff auf die Fotobibliothek, um Fotos hochzuladen.</string>
+	<string>The app uses your photo library so you can upload photos.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
