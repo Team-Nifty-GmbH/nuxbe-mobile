@@ -1,1 +1,1 @@
-Dictation with the microphone now works in the app too.
+Downloads now work on Android: invoices and attachments are saved to the Downloads folder.

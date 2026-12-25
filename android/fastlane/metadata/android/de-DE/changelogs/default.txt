@@ -1,1 +1,1 @@
-Diktieren mit dem Mikrofon funktioniert jetzt auch in der App.
+Herunterladen funktioniert jetzt auch unter Android: Rechnungen und Anhänge landen im Ordner Downloads.

@@ -1,1 +1,1 @@
-The app no longer closes in the Agentic OS inbox. Dictation with the microphone now works in the app too.
+Technical update of the app. Nothing changes in how you use it.
