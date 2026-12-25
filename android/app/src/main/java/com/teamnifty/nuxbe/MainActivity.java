@@ -1,13 +1,19 @@
 package com.teamnifty.nuxbe;
 
+import android.app.DownloadManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.util.Log;
+import android.webkit.CookieManager;
+import android.webkit.URLUtil;
 import android.webkit.WebView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.Nullable;
@@ -32,6 +38,7 @@ public class MainActivity extends BridgeActivity {
         createNotificationChannel();
         patchJSInjection();
         setupPullToRefresh();
+        setupDownloads();
 
         ShareIntentHandler.cleanupOldFiles(this);
         ShareIntentHandler.handleIntent(this, getIntent());
@@ -68,6 +75,40 @@ public class MainActivity extends BridgeActivity {
 
         // Only allow pull-to-refresh when WebView is scrolled to top
         swipeRefreshLayout.setOnChildScrollUpCallback((parent, child) -> webView.getScrollY() > 0);
+    }
+
+    // A WebView drops every download unless the app takes it over.
+    private void setupDownloads() {
+        bridge.getWebView().setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            // blob: URLs cannot be fetched from here: the PDF full view, and files a Livewire
+            // component returns directly, such as list exports.
+            if (!URLUtil.isNetworkUrl(url)) return;
+
+            try {
+                String fileName = DownloadFileName.from(url, contentDisposition, mimeType);
+                DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url))
+                        .setTitle(fileName)
+                        .setMimeType(mimeType == null || mimeType.isEmpty() ? null : mimeType)
+                        .addRequestHeader("User-Agent", userAgent)
+                        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+
+                // Before Android 10 the public folder needs a storage permission, the app folder never does.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+                } else {
+                    request.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, fileName);
+                }
+
+                String cookies = CookieManager.getInstance().getCookie(url);
+                if (cookies != null) request.addRequestHeader("Cookie", cookies);
+
+                getSystemService(DownloadManager.class).enqueue(request);
+                Toast.makeText(this, fileName, Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Log.e("MainActivity", "Could not start download", e);
+                Toast.makeText(this, R.string.download_failed, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void createNotificationChannel() {
