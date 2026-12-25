@@ -4,4 +4,5 @@
     <string name="title_activity_main">Nuxbe</string>
     <string name="package_name">com.teamnifty.nuxbe</string>
     <string name="custom_url_scheme">com.teamnifty.nuxbe</string>
+    <string name="download_failed">The file could not be downloaded</string>
 </resources>
