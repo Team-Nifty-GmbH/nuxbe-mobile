@@ -1,1 +1,1 @@
-When you share a file with nuxbe, you now choose right in the card what should happen with it, for example create a purchase invoice. With several servers you pick the server there too. If your server does not know the card yet, nuxbe opens with the file. The app also starts properly again when you open a file with nuxbe.
+The app now asks before it connects to a new server.

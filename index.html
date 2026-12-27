@@ -67,6 +67,19 @@
         </div>
     </div>
 
+    <!-- Asked before a link or a notification connects the app to a new server -->
+    <div id="confirm-server-screen" class="screen overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="confirm-server-title" tabindex="-1">
+        <div class="container">
+            <h1 id="confirm-server-title" class="confirm-title" data-i18n="confirmServer.title">Connect to a new server?</h1>
+            <p id="confirm-server-host" class="confirm-host"></p>
+            <p class="confirm-text" data-i18n="confirmServer.message">The app is about to connect to this server. Only continue if you know it.</p>
+            <div class="setup-form">
+                <button id="decline-server-btn" class="btn btn-primary" data-i18n="confirmServer.decline">Do not connect</button>
+                <button id="confirm-server-btn" class="btn btn-secondary" data-i18n="confirmServer.confirm">Connect</button>
+            </div>
+        </div>
+    </div>
+
     <!-- WebView Container (not used, navigation happens via window.location.href) -->
     <div id="webview-container" class="screen" style="display: none;">
         <p>Navigating to server...</p>

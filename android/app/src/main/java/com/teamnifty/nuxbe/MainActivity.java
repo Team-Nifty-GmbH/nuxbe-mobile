@@ -59,6 +59,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onNewIntent(Intent intent) {
+        checkNotification(intent);
         super.onNewIntent(intent);
 
         // ShareActivity left files and opens the app, or a file was opened with nuxbe
@@ -84,6 +85,41 @@ public class MainActivity extends BridgeActivity {
             String target = serverUrl + "/mobile/share-target";
             WebView webView = bridge.getWebView();
             webView.post(() -> webView.loadUrl(target));
+        }
+    }
+
+    /**
+     * A notification of a known server goes to the open page. For any other server the start
+     * page of the app takes over, it asks before it connects.
+     */
+    private void checkNotification(Intent intent) {
+        if (!intent.hasExtra("google.message_id")) {
+            return;
+        }
+
+        String server = intent.getStringExtra("url");
+        String path = intent.getStringExtra("path");
+        boolean isUsable = server != null && server.matches("(?i)https?://[^/\\\\?#\\s]+/?")
+                && PagePath.isValid(path);
+        boolean isWebLink = intent.hasCategory(Intent.CATEGORY_BROWSABLE);
+
+        if (!isWebLink && isUsable && ShareCredentials.known(this).containsKey(ShareCredentials.origin(server))) {
+            return;
+        }
+
+        intent.removeExtra("google.message_id");
+        if (isWebLink || !isUsable) {
+            return;
+        }
+
+        intent.setAction(Intent.ACTION_VIEW).setData(new Uri.Builder().scheme("nuxbe").authority("open")
+                .appendQueryParameter("server", server)
+                .appendQueryParameter("path", path)
+                .build());
+
+        WebView webView = bridge.getWebView();
+        if (webView.getUrl() != null && !"localhost".equals(Uri.parse(webView.getUrl()).getHost())) {
+            webView.post(() -> webView.loadUrl(bridge.getLocalUrl()));
         }
     }
 

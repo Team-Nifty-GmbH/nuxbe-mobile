@@ -21,6 +21,12 @@
       "serverNotReachable": "Server nicht erreichbar. Prüfe die URL."
     }
   },
+  "confirmServer": {
+    "title": "Mit neuem Server verbinden?",
+    "message": "Die App soll mit diesem Server verbunden werden. Mach nur weiter, wenn du ihn kennst.",
+    "confirm": "Verbinden",
+    "decline": "Nicht verbinden"
+  },
   "loading": {
     "connectingToServer": "Verbinde mit Server...",
     "openingServer": "Öffne {name}...",

@@ -1,1 +1,1 @@
-Wenn du eine Datei mit nuxbe teilst, wählst du jetzt direkt in der Karte, was damit passieren soll, zum Beispiel eine Eingangsrechnung erstellen. Bist du mit mehreren Servern verbunden, suchst du dort auch den Server aus. Kennt dein Server die neue Karte noch nicht, öffnet sich nuxbe mit der Datei.
+Die App fragt jetzt nach, bevor sie sich mit einem neuen Server verbindet.

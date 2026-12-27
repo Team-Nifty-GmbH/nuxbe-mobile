@@ -10,6 +10,7 @@ import { SecureStorage } from '@aparajita/capacitor-secure-storage';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import packageJson from '../package.json';
 import { t, updateUI } from './i18n.js';
+import { resolveServer } from './server-link.js';
 
 // Credentials of the native share sheet, set by the Flux page (NuxbeSharePlugin)
 const NuxbeShare = registerPlugin('NuxbeShare');
@@ -26,6 +27,10 @@ class NuxbeApp {
         this.appName = null;
         this.isNative = Capacitor.isNativePlatform();
         this.loadingTimeout = null;
+        this.started = false;
+        // Links and notifications are handled one after the other
+        this.pendingLinks = Promise.resolve();
+        this.restarting = false;
 
         this.init();
     }
@@ -106,7 +111,10 @@ class NuxbeApp {
         // This must happen BEFORE anything else so the user can grant permission
         if (this.isNative) {
             await this.initializePushNotifications();
+            // The link that started the app decides which server it connects to
+            await this.linksHandled();
         }
+        this.started = true;
 
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('reset') === '1') {
@@ -392,28 +400,16 @@ class NuxbeApp {
             });
 
             // Handle notification tap - Deep Link Navigation
-            PushNotifications.addListener('pushNotificationActionPerformed', async (notification) => {
+            PushNotifications.addListener('pushNotificationActionPerformed', (notification) => {
                 const data = notification.notification?.data;
 
                 if (data?.url && data?.path) {
-                    // Save target server and path
-                    await Preferences.set({
-                        key: STORAGE_KEY,
-                        value: data.url
-                    });
-
-                    await Preferences.set({
-                        key: 'deep_link_target',
-                        value: data.path
-                    });
-
-                    // Reload app - will navigate to server and then to deep link path
-                    window.location.href = this.getBaseUrl() + '/index.html';
+                    this.openLink(data.url, data.path);
                 }
             });
 
             // Handle deep links from URLs (universal links, custom schemes)
-            App.addListener('appUrlOpen', async (event) => {
+            App.addListener('appUrlOpen', (event) => {
                 try {
                     const url = new URL(event.url);
 
@@ -423,16 +419,7 @@ class NuxbeApp {
                         const targetPath = url.searchParams.get('path');
 
                         if (serverUrl && targetPath) {
-                            if (this.serverUrl !== serverUrl) {
-                                this.serverUrl = serverUrl;
-                                await Preferences.set({
-                                    key: STORAGE_KEY,
-                                    value: serverUrl
-                                });
-                                await this.syncShareServers();
-                            }
-
-                            window.location.href = `${serverUrl}${targetPath}`;
+                            this.openLink(serverUrl, targetPath);
                         }
                     }
                 } catch (error) {
@@ -464,33 +451,69 @@ class NuxbeApp {
                 console.error('[PUSH] Registration error:', error);
             });
 
-            // Check for pending deep links from MainActivity (Android)
-            // MainActivity saves deep link data to SharedPreferences when app is opened via notification
-            const pendingUrl = await Preferences.get({ key: 'pending_deep_link_url' });
-            const pendingPath = await Preferences.get({ key: 'pending_deep_link_path' });
-
-            if (pendingUrl.value && pendingPath.value) {
-                // Save to server URL and target path
-                await Preferences.set({
-                    key: STORAGE_KEY,
-                    value: pendingUrl.value
-                });
-
-                await Preferences.set({
-                    key: 'deep_link_target',
-                    value: pendingPath.value
-                });
-
-                // Clear pending deep link
-                await Preferences.remove({ key: 'pending_deep_link_url' });
-                await Preferences.remove({ key: 'pending_deep_link_path' });
-            }
-
         } catch (error) {
             console.error('[PUSH ERROR] Push notifications initialization failed:', error);
         }
     }
 
+    openLink(serverUrl, path) {
+        this.pendingLinks = this.pendingLinks
+            .then(() => this.connectFromLink(serverUrl, path))
+            .catch(error => console.error('[DEEP LINK] Error:', error));
+    }
+
+    async linksHandled() {
+        let last;
+        do {
+            last = this.pendingLinks;
+            await last;
+        } while (last !== this.pendingLinks);
+    }
+
+    /**
+     * Connects to the server of a link or a notification and opens the path there.
+     * The user decides about a server the app does not know yet, until then nothing
+     * is saved or sent.
+     */
+    async connectFromLink(serverUrl, path) {
+        const history = await this.getServerHistory();
+        const knownUrls = [await this.getSavedServerUrl(), ...history.map(server => server.url)];
+        const server = resolveServer(serverUrl, path, knownUrls);
+
+        if (!server || (!server.known && !await this.confirmServer(server.url))) {
+            return;
+        }
+
+        await Preferences.set({ key: STORAGE_KEY, value: server.url });
+        await Preferences.set({ key: 'deep_link_target', value: path });
+
+        // While the app is still starting, init() goes on with the server saved here
+        if (this.started) {
+            this.restarting = true;
+            window.location.href = this.getBaseUrl() + '/index.html';
+        }
+    }
+
+    async confirmServer(serverUrl) {
+        const { host, protocol } = new URL(serverUrl);
+        const screen = document.getElementById('confirm-server-screen');
+        document.getElementById('confirm-server-host').textContent = protocol === 'https:' ? host : `${protocol}//${host}`;
+        const answer = new Promise(resolve => {
+            document.getElementById('confirm-server-btn').onclick = () => resolve(true);
+            document.getElementById('decline-server-btn').onclick = () => resolve(false);
+        });
+        screen.style.display = 'flex';
+        screen.focus();
+
+        if (this.isNative) {
+            SplashScreen.hide().catch(error => console.error('Failed to hide splash screen:', error));
+        }
+
+        const confirmed = await answer;
+        screen.style.display = 'none';
+
+        return confirmed;
+    }
 
     async getDeviceId() {
         if (!this.isNative) {
@@ -753,29 +776,9 @@ class NuxbeApp {
         const deviceId = await this.getDeviceId();
         const deviceInfo = await this.getDeviceInfo();
 
-        // Check if there's a deep link target path from MainActivity (Android)
-        // MainActivity saves: pending_deep_link_url and pending_deep_link_path
-        const { value: pendingUrl } = await Preferences.get({ key: 'pending_deep_link_url' });
-        const { value: pendingPath } = await Preferences.get({ key: 'pending_deep_link_path' });
-
-        // Also check for deep_link_target (from pushNotificationActionPerformed in app.js)
+        // Path of the link or notification that led here, see connectFromLink
         const { value: deepLinkTarget } = await Preferences.get({ key: 'deep_link_target' });
-
-        // Use pending path from MainActivity if available, otherwise use deep_link_target
-        let finalDeepLinkPath = null;
-        if (pendingUrl && pendingPath) {
-            // Update server URL if notification was for a different server
-            if (pendingUrl !== this.serverUrl) {
-                this.serverUrl = pendingUrl;
-                await this.saveServerUrl(pendingUrl);
-            }
-            finalDeepLinkPath = pendingPath;
-            // Clear MainActivity preferences
-            await Preferences.remove({ key: 'pending_deep_link_url' });
-            await Preferences.remove({ key: 'pending_deep_link_path' });
-        } else if (deepLinkTarget) {
-            finalDeepLinkPath = deepLinkTarget;
-        }
+        let finalDeepLinkPath = deepLinkTarget;
 
         // One-shot redirect set by ShareIntentHandler when files were shared into the app.
         // The shared files themselves stay in pending_shared_files until the Flux page clears them.
@@ -821,11 +824,6 @@ class NuxbeApp {
         // Add deep link redirect if we have one
         if (finalDeepLinkPath) {
             params.append('redirect', finalDeepLinkPath);
-
-            // Clear the deep link target (if it came from pushNotificationActionPerformed)
-            if (deepLinkTarget) {
-                await Preferences.remove({ key: 'deep_link_target' });
-            }
         }
 
         // Build final URL with parameters
@@ -843,6 +841,15 @@ class NuxbeApp {
         }
 
         await this.syncShareServers();
+
+        // A link that came in meanwhile may have chosen another server
+        await this.linksHandled();
+        if (!this.restarting) {
+            await Preferences.remove({ key: 'deep_link_target' });
+        }
+        if (this.restarting) {
+            return;
+        }
 
         // Navigate to server - Capacitor bridge will be loaded by nuxbe-bridge.js
         // Use replace() so the capacitor page is removed from the back-forward history,
