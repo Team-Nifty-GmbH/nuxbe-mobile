@@ -42,6 +42,39 @@ body {
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    /* Keeps the start reachable when the content is higher than the screen */
+    align-items: safe center;
+    outline: none;
+    overflow-y: auto;
+    background-color: var(--bg-color);
+}
+
+.confirm-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+/* The end of a long host tells who runs it, so it wraps and is never cut off */
+.confirm-host {
+    margin: 1.5rem 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.confirm-text {
+    margin-bottom: 2rem;
+    color: var(--secondary-color);
+    text-align: center;
+}
+
 .container {
     width: 100%;
     max-width: 400px;

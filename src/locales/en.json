@@ -21,6 +21,12 @@
       "serverNotReachable": "Server not reachable. Please check the URL."
     }
   },
+  "confirmServer": {
+    "title": "Connect to a new server?",
+    "message": "The app is about to connect to this server. Only continue if you know it.",
+    "confirm": "Connect",
+    "decline": "Do not connect"
+  },
   "loading": {
     "connectingToServer": "Connecting to server...",
     "openingServer": "Opening {name}...",

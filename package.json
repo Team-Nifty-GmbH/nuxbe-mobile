@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "test": "node --test \"src/**/*.test.js\"",
     "build:ios": "npm run build && npx cap sync ios",
     "build:android": "npm run build && npx cap sync android",
     "preview": "vite preview",

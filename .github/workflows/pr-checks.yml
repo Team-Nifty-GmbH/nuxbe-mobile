@@ -24,6 +24,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run tests
+        run: npm test
+
       - name: Build web assets
         run: npm run build
 
@@ -46,6 +49,6 @@ jobs:
       - name: Build web assets and sync
         run: npm run build:android
 
-      - name: Build debug APK
+      - name: Run unit tests and build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew :app:testDebugUnitTest assembleDebug
