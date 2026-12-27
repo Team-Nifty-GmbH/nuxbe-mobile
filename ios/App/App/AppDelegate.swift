@@ -159,6 +159,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
                 "mimeType": entry["mimeType"] ?? "application/octet-stream",
                 "size": entry["size"] ?? 0,
                 "path": "shared_files/\(fileName)",
+                // No other server may get the file, see showWebView in app.js
+                "server": entry["server"] ?? "",
             ])
         }
 
@@ -175,7 +177,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
         UserDefaults.standard.set("1", forKey: "CapacitorStorage.pending_share_redirect")
         print("SHARE: Imported \(meta.count) shared file(s) from extension inbox")
 
-        navigateToShareTargetIfRunning()
+        // The files belong to the server chosen in the share card
+        let connected = UserDefaults.standard.string(forKey: "CapacitorStorage.server_url")
+        let chosen = entries.first?["server"] as? String ?? ""
+        let switched = !chosen.isEmpty && URL(string: chosen)?.origin != connected.flatMap(URL.init(string:))?.origin
+        if switched {
+            UserDefaults.standard.set(chosen, forKey: "CapacitorStorage.server_url")
+        }
+
+        navigateToShareTargetIfRunning(fromOtherServer: switched)
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
@@ -209,6 +219,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
     // MARK: - Share Target Handling
 
     private func handleSharedFile(url: URL) {
+        // This file replaces those of the share card, otherwise they would replace it right away
+        if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.teamnifty.nuxbe") {
+            try? FileManager.default.removeItem(at: container.appendingPathComponent("share_inbox.json"))
+        }
+
         let needsScope = url.startAccessingSecurityScopedResource()
         defer {
             if needsScope {
@@ -269,15 +284,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
         navigateToShareTargetIfRunning()
     }
 
-    private func navigateToShareTargetIfRunning() {
+    private func navigateToShareTargetIfRunning(fromOtherServer: Bool = false) {
         guard let serverUrl = UserDefaults.standard.string(forKey: "CapacitorStorage.server_url"),
               !serverUrl.isEmpty,
               let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first,
               let bridgeViewController = window.rootViewController as? CAPBridgeViewController,
               let webView = bridgeViewController.webView,
-              let currentHost = webView.url?.host,
+              let current = webView.url,
               let serverHost = URL(string: serverUrl)?.host,
-              currentHost == serverHost,
+              // On the local start page the app takes the files along when it connects
+              current.host == serverHost || (fromOtherServer && current.scheme?.hasPrefix("http") == true),
               let target = URL(string: serverUrl + "/mobile/share-target") else {
             return
         }

@@ -1,1 +1,1 @@
-Herunterladen funktioniert jetzt auch unter Android: Rechnungen und Anhänge landen im Ordner Downloads.
+Wenn du eine Datei mit nuxbe teilst, wählst du jetzt direkt in der Karte, was damit passieren soll, zum Beispiel eine Eingangsrechnung erstellen. Bei mehreren Servern suchst du dort auch den Server aus. Kennt dein Server die Karte noch nicht, öffnet sich nuxbe mit der Datei. Außerdem startet die App wieder, wenn du eine Datei mit nuxbe öffnest.

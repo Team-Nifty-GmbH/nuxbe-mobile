@@ -3,4 +3,9 @@
     <color name="colorPrimary">#6366f1</color>
     <color name="colorPrimaryDark">#FFFFFF</color>
     <color name="colorAccent">#6366f1</color>
+    <color name="shareBrand">#4F46E5</color>
+    <color name="shareSheet">#F2F2F7</color>
+    <color name="shareRow">#FFFFFF</color>
+    <color name="shareText">#111827</color>
+    <color name="shareMuted">#5B6472</color>
 </resources>
