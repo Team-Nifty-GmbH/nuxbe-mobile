@@ -23,6 +23,9 @@ import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.CapConfig;
+
+import org.json.JSONException;
 
 import java.lang.reflect.Method;
 import java.net.URL;
@@ -31,17 +34,24 @@ import java.util.Set;
 
 public class MainActivity extends BridgeActivity {
 
+    private final Set<String> bridgeOrigins = new HashSet<>();
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        registerPlugin(NuxbeSharePlugin.class);
+        if (!Intent.ACTION_MAIN.equals(getIntent().getAction())) {
+            skipLaunchSplash();
+        }
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         createNotificationChannel();
-        patchJSInjection();
+        ShareIntentHandler.cleanupOldFiles(this);
+        // A file opened with nuxbe replaces waiting ones, and with them the server they are for
+        ShareIntentHandler.handleIntent(this, getIntent());
+        ShareIntentHandler.applyServer(this);
+        allowBridgeOnServers();
         setupPullToRefresh();
         setupDownloads();
-
-        ShareIntentHandler.cleanupOldFiles(this);
-        ShareIntentHandler.handleIntent(this, getIntent());
 
         // Ensure the system handles the status bar - content below it
         WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
@@ -51,13 +61,47 @@ public class MainActivity extends BridgeActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
 
-        if (ShareIntentHandler.handleIntent(this, intent)) {
-            String serverUrl = getSavedServerUrl();
-            if (serverUrl != null && !serverUrl.isEmpty()) {
-                String target = serverUrl + "/mobile/share-target";
-                WebView webView = bridge.getWebView();
-                webView.post(() -> webView.loadUrl(target));
-            }
+        // ShareActivity left files and opens the app, or a file was opened with nuxbe
+        if (isFromShareCard(intent) || ShareIntentHandler.handleIntent(this, intent)) {
+            ShareIntentHandler.applyServer(this);
+            openShareTarget();
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+
+        // The card was closed with files waiting for the app
+        if (ShareIntentHandler.applyServer(this)) {
+            openShareTarget();
+        }
+    }
+
+    private void openShareTarget() {
+        String serverUrl = getSavedServerUrl();
+        if (serverUrl != null && !serverUrl.isEmpty()) {
+            String target = serverUrl + "/mobile/share-target";
+            WebView webView = bridge.getWebView();
+            webView.post(() -> webView.loadUrl(target));
+        }
+    }
+
+    private static boolean isFromShareCard(Intent intent) {
+        return "nuxbe".equals(intent.getScheme()) && intent.getData() != null
+                && "share-target".equals(intent.getData().getHost());
+    }
+
+    /**
+     * When a file or the share card starts the app and not its icon, the splash plugin never lets
+     * the page draw and the app stays blank.
+     */
+    private void skipLaunchSplash() {
+        try {
+            config = CapConfig.loadDefault(this);
+            config.getPluginConfiguration("SplashScreen").getConfigJSON().put("launchShowDuration", 0);
+        } catch (JSONException e) {
+            Log.w("MainActivity", "Could not skip the splash screen", e);
         }
     }
 
@@ -129,45 +173,46 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    private void patchJSInjection() {
-        try {
-            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-                Method getJsInjector = bridge.getClass().getDeclaredMethod("getJSInjector");
-                getJsInjector.setAccessible(true);
-                Object injector = getJsInjector.invoke(bridge);
-
-                assert injector != null;
-                Method getScriptString = injector.getClass().getDeclaredMethod("getScriptString");
-                String scriptString = (String) getScriptString.invoke(injector);
-
-                Set<String> allowedOrigins = new HashSet<>();
-                // Add origins that the Capacitor JS Bridge should be injected into
-                // Note: Only HTTP(S) origins are valid, custom schemes like capacitor:// are not supported
-                allowedOrigins.add("https://localhost");
-                allowedOrigins.add("http://localhost");
-
-                // Get saved server URL from Capacitor Preferences
-                String savedServerUrl = getSavedServerUrl();
-                if (savedServerUrl != null && !savedServerUrl.isEmpty()) {
-                    try {
-                        // Extract origin from URL (protocol + host + port)
-                        URL url = new URL(savedServerUrl);
-                        String origin = url.getProtocol() + "://" + url.getHost();
-                        if (url.getPort() != -1 && url.getPort() != url.getDefaultPort()) {
-                            origin += ":" + url.getPort();
-                        }
-                        allowedOrigins.add(origin);
-                        Log.d("MainActivity", "Added saved server origin: " + origin);
-                    } catch (Exception e) {
-                        Log.w("MainActivity", "Could not parse saved server URL: " + savedServerUrl, e);
-                    }
+    /**
+     * Injects the Capacitor bridge into the pages of every known server. Capacitor itself only
+     * does that for the origins it knows at the start. Takes effect with the next page.
+     */
+    void allowBridgeOnServers() {
+        // Only HTTP(S) origins are valid, custom schemes like capacitor:// are not supported
+        Set<String> origins = new HashSet<>(Set.of("https://localhost", "http://localhost"));
+        for (ShareCredentials server : ShareCredentials.known(this).values()) {
+            try {
+                URL url = new URL(server.serverUrl);
+                String origin = url.getProtocol() + "://" + url.getHost();
+                if (url.getPort() != -1 && url.getPort() != url.getDefaultPort()) {
+                    origin += ":" + url.getPort();
                 }
-
-                assert scriptString != null;
-                WebViewCompat.addDocumentStartJavaScript(bridge.getWebView(), scriptString, allowedOrigins);
-
-                Log.d("MainActivity", "JS Injection patched for origins: " + allowedOrigins);
+                origins.add(origin);
+            } catch (Exception e) {
+                Log.w("MainActivity", "Could not parse server URL: " + server.serverUrl, e);
             }
+        }
+        // A page must not get the script twice
+        origins.removeAll(bridgeOrigins);
+
+        if (origins.isEmpty() || !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            return;
+        }
+
+        try {
+            Method getJsInjector = bridge.getClass().getDeclaredMethod("getJSInjector");
+            getJsInjector.setAccessible(true);
+            Object injector = getJsInjector.invoke(bridge);
+
+            assert injector != null;
+            Method getScriptString = injector.getClass().getDeclaredMethod("getScriptString");
+            String scriptString = (String) getScriptString.invoke(injector);
+
+            assert scriptString != null;
+            WebViewCompat.addDocumentStartJavaScript(bridge.getWebView(), scriptString, origins);
+            bridgeOrigins.addAll(origins);
+
+            Log.d("MainActivity", "JS Injection patched for origins: " + origins);
         } catch (Exception e) {
             Log.e("MainActivity", "Error patching JS injection: " + (e.getMessage() != null ? e.getMessage() : ""), e);
         }

@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <color name="shareBrand">#A5B4FC</color>
+    <color name="shareSheet">#1C1C1E</color>
+    <color name="shareRow">#2C2C2E</color>
+    <color name="shareText">#F9FAFB</color>
+    <color name="shareMuted">#AEB4BF</color>
+</resources>

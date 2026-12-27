@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { CapacitorBarcodeScanner } from '@capacitor/barcode-scanner';
 import { PushNotifications } from '@capacitor/push-notifications';
@@ -10,6 +10,9 @@ import { SecureStorage } from '@aparajita/capacitor-secure-storage';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import packageJson from '../package.json';
 import { t, updateUI } from './i18n.js';
+
+// Credentials of the native share sheet, set by the Flux page (NuxbeSharePlugin)
+const NuxbeShare = registerPlugin('NuxbeShare');
 
 const STORAGE_KEY = 'server_url';
 const STORAGE_SERVER_HISTORY = 'server_history';
@@ -426,6 +429,7 @@ class NuxbeApp {
                                     key: STORAGE_KEY,
                                     value: serverUrl
                                 });
+                                await this.syncShareServers();
                             }
 
                             window.location.href = `${serverUrl}${targetPath}`;
@@ -777,7 +781,13 @@ class NuxbeApp {
         // The shared files themselves stay in pending_shared_files until the Flux page clears them.
         if (!finalDeepLinkPath) {
             const { value: shareRedirect } = await Preferences.get({ key: 'pending_share_redirect' });
-            if (shareRedirect === '1') {
+            const { value: sharedFiles } = await Preferences.get({ key: 'pending_shared_files' });
+            const intendedServer = JSON.parse(sharedFiles || '[]')[0]?.server;
+            // Files the user meant for another server wait until the app connects to that one
+            if (
+                shareRedirect === '1' &&
+                (!intendedServer || new URL(intendedServer).origin === new URL(this.serverUrl).origin)
+            ) {
                 finalDeepLinkPath = '/mobile/share-target';
                 await Preferences.remove({ key: 'pending_share_redirect' });
             }
@@ -832,6 +842,8 @@ class NuxbeApp {
             await SplashScreen.hide();
         }
 
+        await this.syncShareServers();
+
         // Navigate to server - Capacitor bridge will be loaded by nuxbe-bridge.js
         // Use replace() so the capacitor page is removed from the back-forward history,
         // preventing swipe-back from landing on a dead local page.
@@ -860,6 +872,13 @@ class NuxbeApp {
                     window.location.href = '/';
                 }
             };
+        }
+    }
+
+    // The share card offers the servers of the history, the connected one first
+    async syncShareServers() {
+        if (this.isNative) {
+            await NuxbeShare.syncServers().catch(error => console.error('Failed to sync share servers:', error));
         }
     }
 
@@ -939,6 +958,7 @@ class NuxbeApp {
                 key: STORAGE_SERVER_HISTORY,
                 value: JSON.stringify(history)
             });
+            await this.syncShareServers();
 
             // Reload setup screen to show updated history
             await this.showSetupScreen();

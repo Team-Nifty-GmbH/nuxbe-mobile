@@ -9,7 +9,12 @@ import android.net.Uri;
 import android.provider.OpenableColumns;
 import android.util.Log;
 
+import androidx.annotation.Nullable;
+
+import com.teamnifty.nuxbe.ShareTargetApi.SharedFile;
+
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -32,6 +37,7 @@ public class ShareIntentHandler {
     private static final String PREFS_NAME = "CapacitorStorage";
     private static final String PREFS_KEY_FILES = "pending_shared_files";
     private static final String PREFS_KEY_REDIRECT = "pending_share_redirect";
+    private static final String PREFS_KEY_SERVER = "pending_share_server";
     private static final long MAX_AGE_MS = 24L * 60 * 60 * 1000;
 
     /**
@@ -47,48 +53,114 @@ public class ShareIntentHandler {
             return false;
         }
 
+        List<SharedFile> files = cache(context, uris, intent.getType());
+        handOver(context, files, null);
+
+        return !files.isEmpty();
+    }
+
+    /**
+     * Copies the files of a share intent into the cache. The app does not know them until handOver.
+     */
+    static List<SharedFile> collect(Context context, Intent intent) {
+        return cache(context, extractUris(intent), intent.getType());
+    }
+
+    /**
+     * Leaves the files for the share target page of the app, on the given server or the connected one.
+     */
+    static void handOver(Context context, List<SharedFile> files, @Nullable ShareCredentials server) {
+        if (files.isEmpty()) {
+            return;
+        }
+
+        JSONArray meta = new JSONArray();
+        for (SharedFile file : files) {
+            try {
+                // Path relative to the cache dir, readable via Filesystem plugin (directory: CACHE)
+                meta.put(new JSONObject()
+                        .put("name", file.name)
+                        .put("mimeType", file.mimeType)
+                        .put("size", file.size)
+                        // No other server may get the file, see showWebView in app.js
+                        .put("server", server == null ? "" : server.serverUrl)
+                        .put("path", CACHE_SUBDIR + "/" + file.file.getName()));
+            } catch (JSONException e) {
+                Log.e(TAG, "Failed to describe shared file", e);
+            }
+        }
+
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString(PREFS_KEY_FILES, meta.toString())
+            .putString(PREFS_KEY_REDIRECT, "1")
+            .putString(PREFS_KEY_SERVER, server == null ? null : server.serverUrl)
+            .apply();
+    }
+
+    /**
+     * Connects the app to the server the waiting files were meant for. Returns true if there were any.
+     */
+    static boolean applyServer(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String chosen = prefs.getString(PREFS_KEY_SERVER, null);
+        if (chosen == null) {
+            return false;
+        }
+
+        SharedPreferences.Editor editor = prefs.edit().remove(PREFS_KEY_SERVER);
+        if (!ShareCredentials.origin(chosen).equals(ShareCredentials.origin(prefs.getString("server_url", null)))) {
+            editor.putString("server_url", chosen);
+        }
+        editor.apply();
+
+        return true;
+    }
+
+    /**
+     * Takes back handOver, so the app does not offer files that are being sent already.
+     */
+    static void withdraw(Context context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .remove(PREFS_KEY_FILES)
+            .remove(PREFS_KEY_REDIRECT)
+            .remove(PREFS_KEY_SERVER)
+            .apply();
+    }
+
+    static void discard(Context context) {
+        withdraw(context);
+        deleteContents(new File(context.getCacheDir(), CACHE_SUBDIR));
+    }
+
+    private static List<SharedFile> cache(Context context, List<Uri> uris, String intentType) {
+        // The files of an earlier share go away here, the app must not look for them anymore
+        discard(context);
+
         File dir = new File(context.getCacheDir(), CACHE_SUBDIR);
-        deleteContents(dir);
         if (!dir.exists() && !dir.mkdirs()) {
             Log.w(TAG, "Could not create cache dir: " + dir);
         }
 
-        JSONArray meta = new JSONArray();
+        List<SharedFile> files = new ArrayList<>();
         long stamp = System.currentTimeMillis();
         int index = 0;
 
         for (Uri uri : uris) {
             try {
                 String name = resolveDisplayName(context, uri);
-                String mimeType = resolveMimeType(context, uri, intent.getType());
+                String mimeType = resolveMimeType(context, uri, intentType);
                 File target = new File(dir, stamp + "_" + index + "_" + sanitize(name));
                 long size = copyUriToFile(context, uri, target);
 
-                JSONObject entry = new JSONObject();
-                entry.put("name", name);
-                entry.put("mimeType", mimeType);
-                entry.put("size", size);
-                // Path relative to the cache dir, readable via Filesystem plugin (directory: CACHE)
-                entry.put("path", CACHE_SUBDIR + "/" + target.getName());
-                meta.put(entry);
+                files.add(new SharedFile(name, mimeType, size, target));
                 index++;
             } catch (Exception e) {
                 Log.e(TAG, "Failed to cache shared file: " + uri, e);
             }
         }
 
-        if (meta.length() == 0) {
-            return false;
-        }
-
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        prefs.edit()
-            .putString(PREFS_KEY_FILES, meta.toString())
-            .putString(PREFS_KEY_REDIRECT, "1")
-            .apply();
-
-        Log.d(TAG, "Cached " + meta.length() + " shared file(s)");
-        return true;
+        Log.d(TAG, "Cached " + files.size() + " shared file(s)");
+        return files;
     }
 
     /**

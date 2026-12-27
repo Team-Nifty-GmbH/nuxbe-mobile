@@ -5,4 +5,25 @@
     <string name="package_name">com.teamnifty.nuxbe</string>
     <string name="custom_url_scheme">com.teamnifty.nuxbe</string>
     <string name="download_failed">The file could not be downloaded</string>
+    <string name="share_cancel">Cancel</string>
+    <string name="share_close">Close</string>
+    <string name="share_loading">Loading options…</string>
+    <string name="share_choose">What should happen with it?</string>
+    <string name="share_action_disabled">Not available for this selection</string>
+    <string name="share_no_action">No matching action</string>
+    <string name="share_no_action_text">nuxbe has nothing you can do with this selection.</string>
+    <string name="share_sending">Sending… %1$d %%</string>
+    <string name="share_processing">Being processed…</string>
+    <string name="share_sent">Sent to nuxbe</string>
+    <string name="share_failed">That did not work</string>
+    <string name="share_try_again">Try again</string>
+    <string name="share_continue_in_app">Continue in nuxbe</string>
+    <string name="share_server">Send to</string>
+    <string name="share_open_app">Open nuxbe to continue. Your files are waiting there.</string>
+    <string name="share_signed_out">You are signed out. Sign in to nuxbe, your files are waiting there.</string>
+    <string name="share_offline">No connection to the server. Your files are kept until you share something else, you can also continue later in nuxbe.</string>
+    <string name="share_too_large">The files are too large for the server.</string>
+    <string name="share_refused">The server could not process the files. Please try again.</string>
+    <string name="share_unreadable">Nothing to send</string>
+    <string name="share_unreadable_text">The shared content could not be read as a file.</string>
 </resources>

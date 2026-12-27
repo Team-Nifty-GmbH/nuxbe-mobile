@@ -7,6 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C5A2E0010000000000000002 /* ShareCredentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A2E0010000000000000001 /* ShareCredentials.swift */; };
+		C5A2E0010000000000000003 /* ShareCredentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A2E0010000000000000001 /* ShareCredentials.swift */; };
+		C5A2E0010000000000000005 /* NuxbeSharePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A2E0010000000000000004 /* NuxbeSharePlugin.swift */; };
+		C5A2E0010000000000000007 /* ShareCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A2E0010000000000000006 /* ShareCard.swift */; };
+		C5A2E0010000000000000009 /* ShareInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A2E0010000000000000008 /* ShareInbox.swift */; };
+		C5A2E001000000000000000B /* ShareModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A2E001000000000000000A /* ShareModel.swift */; };
+		C5A2E001000000000000000D /* ShareTargetApi.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A2E001000000000000000C /* ShareTargetApi.swift */; };
+		C5A2E0010000000000000010 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = C5A2E001000000000000000E /* Localizable.strings */; };
 		129882FB7BF3774415E0967B /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = F38D00C29475BA0A34878422 /* FirebaseMessaging */; };
 		2190A0A2D7CEB2CB6B7D0786 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 5247B24F64F0D0B1097EF1C9 /* CapApp-SPM */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
@@ -60,6 +68,13 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		C5A2E0010000000000000001 /* ShareCredentials.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareCredentials.swift; sourceTree = "<group>"; };
+		C5A2E0010000000000000004 /* NuxbeSharePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NuxbeSharePlugin.swift; sourceTree = "<group>"; };
+		C5A2E0010000000000000006 /* ShareCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareCard.swift; sourceTree = "<group>"; };
+		C5A2E0010000000000000008 /* ShareInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareInbox.swift; sourceTree = "<group>"; };
+		C5A2E001000000000000000A /* ShareModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareModel.swift; sourceTree = "<group>"; };
+		C5A2E001000000000000000C /* ShareTargetApi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareTargetApi.swift; sourceTree = "<group>"; };
+		C5A2E001000000000000000F /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		4966FBD7C032D37B706EF5D4 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
@@ -131,6 +146,7 @@
 				504EC3051FED79650016851F /* Products */,
 				27E2DDA53C4D2A4D1A88CE4A /* Frameworks */,
 				D99782321ACB65E3C664A1CD /* NuxbeShare */,
+				C5A2E0010000000000000011 /* Shared */,
 			);
 			sourceTree = "<group>";
 		};
@@ -152,6 +168,7 @@
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				A1B2C3D40000000000000001 /* SceneDelegate.swift */,
 				NUXBE0002 /* NuxbeViewController.swift */,
+				C5A2E0010000000000000004 /* NuxbeSharePlugin.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -186,11 +203,24 @@
 			isa = PBXGroup;
 			children = (
 				6A40CEDD11AAF3995010A528 /* ShareViewController.swift */,
+				C5A2E0010000000000000006 /* ShareCard.swift */,
+				C5A2E0010000000000000008 /* ShareInbox.swift */,
+				C5A2E001000000000000000A /* ShareModel.swift */,
+				C5A2E001000000000000000C /* ShareTargetApi.swift */,
+				C5A2E001000000000000000E /* Localizable.strings */,
 				4966FBD7C032D37B706EF5D4 /* Info.plist */,
 				7E0F7E29DD401727488A41C6 /* NuxbeShare.entitlements */,
 			);
 			name = NuxbeShare;
 			path = NuxbeShare;
+			sourceTree = "<group>";
+		};
+		C5A2E0010000000000000011 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				C5A2E0010000000000000001 /* ShareCredentials.swift */,
+			);
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -328,6 +358,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C5A2E0010000000000000010 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -341,6 +372,8 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				A1B2C3D40000000000000002 /* SceneDelegate.swift in Sources */,
 				NUXBE0001 /* NuxbeViewController.swift in Sources */,
+				C5A2E0010000000000000003 /* ShareCredentials.swift in Sources */,
+				C5A2E0010000000000000005 /* NuxbeSharePlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -358,6 +391,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				D9E1D4582DEA013C38C246DB /* ShareViewController.swift in Sources */,
+				C5A2E0010000000000000002 /* ShareCredentials.swift in Sources */,
+				C5A2E0010000000000000007 /* ShareCard.swift in Sources */,
+				C5A2E0010000000000000009 /* ShareInbox.swift in Sources */,
+				C5A2E001000000000000000B /* ShareModel.swift in Sources */,
+				C5A2E001000000000000000D /* ShareTargetApi.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -400,6 +438,14 @@
 				504EC3111FED79650016851F /* Base */,
 			);
 			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+		C5A2E001000000000000000E /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				C5A2E001000000000000000F /* de */,
+			);
+			name = Localizable.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

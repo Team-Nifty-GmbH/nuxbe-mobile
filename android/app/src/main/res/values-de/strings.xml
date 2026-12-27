@@ -1,4 +1,25 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="download_failed">Die Datei konnte nicht heruntergeladen werden</string>
+    <string name="share_cancel">Abbrechen</string>
+    <string name="share_close">Schließen</string>
+    <string name="share_loading">Auswahl wird geladen…</string>
+    <string name="share_choose">Was soll damit passieren?</string>
+    <string name="share_action_disabled">Für diese Auswahl nicht verfügbar</string>
+    <string name="share_no_action">Keine passende Aktion</string>
+    <string name="share_no_action_text">Für diese Auswahl gibt es in nuxbe keine Aktion.</string>
+    <string name="share_sending">Wird gesendet… %1$d %%</string>
+    <string name="share_processing">Wird verarbeitet…</string>
+    <string name="share_sent">An nuxbe gesendet</string>
+    <string name="share_failed">Das hat nicht geklappt</string>
+    <string name="share_try_again">Noch einmal versuchen</string>
+    <string name="share_continue_in_app">Weiter in nuxbe</string>
+    <string name="share_server">Senden an</string>
+    <string name="share_open_app">Öffne nuxbe, um weiterzumachen. Deine Dateien warten dort.</string>
+    <string name="share_signed_out">Du bist abgemeldet. Melde dich in nuxbe an, deine Dateien warten dort.</string>
+    <string name="share_offline">Keine Verbindung zum Server. Deine Dateien bleiben erhalten, bis du wieder etwas teilst, du kannst auch später in nuxbe weitermachen.</string>
+    <string name="share_too_large">Die Dateien sind zu groß für den Server.</string>
+    <string name="share_refused">Der Server konnte die Dateien nicht verarbeiten. Bitte versuche es noch einmal.</string>
+    <string name="share_unreadable">Nichts zu senden</string>
+    <string name="share_unreadable_text">Der geteilte Inhalt konnte nicht als Datei gelesen werden.</string>
 </resources>
