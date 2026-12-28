@@ -74,7 +74,7 @@ class NuxbeSharePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// Url and name of every server in the history of the app and of the connected one, by origin.
-    private static func knownServers() -> [String: (url: URL, name: String)] {
+    static func knownServers() -> [String: (url: URL, name: String)] {
         var servers: [String: (url: URL, name: String)] = [:]
 
         if let url = savedServerUrl {

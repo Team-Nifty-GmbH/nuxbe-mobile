@@ -55,20 +55,7 @@ Oder mit Alpine.js:
 </div>
 ```
 
-### 3. Deep Link Alternative
-
-Alternativ kannst du auch einen Link verwenden:
-
-```html
-<a href="nuxbe://change-server"
-   x-show="window.nativeBridge && window.nativeBridge.isNative()">
-    Server wechseln
-</a>
-```
-
-Dieser Link wird von der App abgefangen und führt zur Server-Auswahl zurück.
-
-### 4. Verfügbare Bridge Funktionen
+### 3. Verfügbare Bridge Funktionen
 
 ```javascript
 // Prüfen ob native App

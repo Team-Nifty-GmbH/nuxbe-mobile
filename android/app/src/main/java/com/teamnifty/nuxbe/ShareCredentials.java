@@ -2,6 +2,7 @@ package com.teamnifty.nuxbe;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.icu.text.IDNA;
 import android.net.Uri;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
@@ -182,7 +183,20 @@ final class ShareCredentials {
         Uri uri = Uri.parse(url == null ? "" : url);
         int port = uri.getPort() != -1 ? uri.getPort() : "http".equals(uri.getScheme()) ? 80 : 443;
 
-        return (uri.getScheme() + "://" + uri.getHost() + ":" + port).toLowerCase(java.util.Locale.ROOT);
+        return (uri.getScheme() + "://" + asciiHost(uri.getHost()) + ":" + port).toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** The web view names a host with umlauts in its ASCII form, the user does not. */
+    static String asciiHost(@Nullable String host) {
+        if (host == null) {
+            return "";
+        }
+
+        IDNA.Info info = new IDNA.Info();
+        String ascii = IDNA.getUTS46Instance(IDNA.NONTRANSITIONAL_TO_ASCII)
+                .nameToASCII(host, new StringBuilder(), info).toString();
+
+        return info.hasErrors() ? host : ascii;
     }
 
     private static SharedPreferences prefs(Context context) {

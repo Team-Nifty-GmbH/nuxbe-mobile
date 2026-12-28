@@ -1,1 +1,1 @@
-The app now asks before it connects to a new server.
+Shared files now reach the right place even if a link is opened while the app connects. Also includes smaller improvements.

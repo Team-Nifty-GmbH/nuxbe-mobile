@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.util.Log;
 import android.webkit.CookieManager;
+import android.webkit.PermissionRequest;
 import android.webkit.URLUtil;
 import android.webkit.WebView;
 import android.widget.Toast;
@@ -19,20 +20,29 @@ import androidx.activity.EdgeToEdge;
 import androidx.annotation.Nullable;
 import androidx.core.view.WindowCompat;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
+import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebChromeClient;
 import com.getcapacitor.CapConfig;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.MessageHandler;
 
 import org.json.JSONException;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.net.URL;
 import java.util.HashSet;
 import java.util.Set;
 
 public class MainActivity extends BridgeActivity {
+
+    private static final String BRIDGE_NAME = "androidBridge";
+    private static final Set<String> LOCAL_ORIGINS = Set.of("https://localhost:443", "http://localhost:80");
 
     private final Set<String> bridgeOrigins = new HashSet<>();
 
@@ -43,6 +53,8 @@ public class MainActivity extends BridgeActivity {
             skipLaunchSplash();
         }
         super.onCreate(savedInstanceState);
+        // Before the first page loads
+        connectPlugins();
         EdgeToEdge.enable(this);
         createNotificationChannel();
         ShareIntentHandler.cleanupOldFiles(this);
@@ -210,6 +222,71 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
+     * Connects the plugins, camera and microphone with the start page and the servers set up in
+     * the app. Other pages, like the sign-in of another provider, open without them. Capacitor
+     * itself only knows a fixed list of hosts, while servers are added at any time.
+     */
+    private void connectPlugins() {
+        WebView webView = bridge.getWebView();
+        webView.setWebChromeClient(new BridgeWebChromeClient(bridge) {
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                if (isAppPage(request.getOrigin())) {
+                    super.onPermissionRequest(request);
+                } else {
+                    request.deny();
+                }
+            }
+        });
+
+        // Only the listener below answers
+        webView.removeJavascriptInterface(BRIDGE_NAME);
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            Log.e("MainActivity", "This WebView is too old for the plugins");
+            return;
+        }
+
+        WebViewCompat.removeWebMessageListener(webView, BRIDGE_NAME);
+        WebViewCompat.addWebMessageListener(webView, BRIDGE_NAME, Set.of("*"),
+                (view, message, sourceOrigin, isMainFrame, replyProxy) -> {
+                    if (!isMainFrame || !isAppPage(sourceOrigin)) {
+                        return;
+                    }
+
+                    try {
+                        JSObject call = new JSObject(message.getData());
+                        MessageHandler.Interceptor handler = bridge.getCallInterceptor(call.getString("type", "message"));
+                        if (handler != null) {
+                            answerTo(replyProxy);
+                            handler.intercept(call);
+                        }
+                    } catch (Exception e) {
+                        Log.e("MainActivity", "Could not handle a plugin call", e);
+                    }
+                });
+    }
+
+    /** Answers go to the page that asked. */
+    private void answerTo(JavaScriptReplyProxy page) {
+        try {
+            Field handler = Bridge.class.getDeclaredField("msgHandler");
+            handler.setAccessible(true);
+            Field proxy = MessageHandler.class.getDeclaredField("javaScriptReplyProxy");
+            proxy.setAccessible(true);
+            proxy.set(handler.get(bridge), page);
+        } catch (ReflectiveOperationException e) {
+            Log.w("MainActivity", "Could not set the reply proxy", e);
+        }
+    }
+
+    private boolean isAppPage(Uri origin) {
+        String page = ShareCredentials.origin(origin.toString());
+
+        return origin.getHost() != null
+                && (LOCAL_ORIGINS.contains(page) || ShareCredentials.known(this).containsKey(page));
+    }
+
+    /**
      * Injects the Capacitor bridge into the pages of every known server. Capacitor itself only
      * does that for the origins it knows at the start. Takes effect with the next page.
      */
@@ -219,7 +296,7 @@ public class MainActivity extends BridgeActivity {
         for (ShareCredentials server : ShareCredentials.known(this).values()) {
             try {
                 URL url = new URL(server.serverUrl);
-                String origin = url.getProtocol() + "://" + url.getHost();
+                String origin = url.getProtocol() + "://" + ShareCredentials.asciiHost(url.getHost());
                 if (url.getPort() != -1 && url.getPort() != url.getDefaultPort()) {
                     origin += ":" + url.getPort();
                 }
