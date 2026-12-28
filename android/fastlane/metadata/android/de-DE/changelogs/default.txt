@@ -1,1 +1,1 @@
-Die App fragt jetzt nach, bevor sie sich mit einem neuen Server verbindet.
+Geteilte Dateien landen jetzt auch dann am richtigen Ziel, wenn während des Verbindens ein Link geöffnet wird. Dazu kleinere Verbesserungen.

@@ -221,14 +221,6 @@ class NuxbeApp {
             App.addListener('appStateChange', ({ isActive }) => {
                 // App state changed
             });
-
-            // Deep Link Handler für "Server wechseln" aus Flux ERP
-            App.addListener('appUrlOpen', async (data) => {
-                if (data.url && data.url.includes('change-server')) {
-                    await this.clearServerUrl();
-                    window.location.href = this.getBaseUrl() + '/index.html';
-                }
-            });
         }
     }
 
@@ -779,6 +771,7 @@ class NuxbeApp {
         // Path of the link or notification that led here, see connectFromLink
         const { value: deepLinkTarget } = await Preferences.get({ key: 'deep_link_target' });
         let finalDeepLinkPath = deepLinkTarget;
+        let opensSharedFiles = false;
 
         // One-shot redirect set by ShareIntentHandler when files were shared into the app.
         // The shared files themselves stay in pending_shared_files until the Flux page clears them.
@@ -792,7 +785,7 @@ class NuxbeApp {
                 (!intendedServer || new URL(intendedServer).origin === new URL(this.serverUrl).origin)
             ) {
                 finalDeepLinkPath = '/mobile/share-target';
-                await Preferences.remove({ key: 'pending_share_redirect' });
+                opensSharedFiles = true;
             }
         }
 
@@ -844,8 +837,18 @@ class NuxbeApp {
 
         // A link that came in meanwhile may have chosen another server
         await this.linksHandled();
-        if (!this.restarting) {
-            await Preferences.remove({ key: 'deep_link_target' });
+        if (this.restarting) {
+            return;
+        }
+        await Preferences.remove({ key: 'deep_link_target' });
+
+        // While that was written, too
+        await this.linksHandled();
+        if (this.restarting) {
+            return;
+        }
+        if (opensSharedFiles) {
+            await Preferences.remove({ key: 'pending_share_redirect' });
         }
         if (this.restarting) {
             return;

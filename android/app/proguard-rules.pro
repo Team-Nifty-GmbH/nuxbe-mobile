@@ -22,4 +22,6 @@
 
 # MainActivity reaches the Capacitor JS injector by reflection
 -keepclassmembers class com.getcapacitor.Bridge { *** getJSInjector(); }
+-keepclassmembers class com.getcapacitor.Bridge { *** msgHandler; }
+-keepclassmembers class com.getcapacitor.MessageHandler { *** javaScriptReplyProxy; }
 -keepclassmembers class com.getcapacitor.JSInjector { *** getScriptString(); }
